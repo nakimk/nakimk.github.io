@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "ParkShare",
+    "slug": "parkshare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ffffff",
+    "description": "Parkplätze und Autos in der Schweiz privat mieten und vermieten – mit Karte, Ladestationen, Buchungsanfragen und Chat.",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ch.parkshare.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "de",
+        "NSLocationWhenInUseUsageDescription": "ParkShare zeigt Ihnen Parkplätze, Autos und Ladestationen in Ihrer Nähe. Ihr Standort bleibt auf dem Gerät."
+      }
+    },
+    "android": {
+      "package": "ch.parkshare.app",
+      "adaptiveIcon": { "backgroundColor": "#0F172A", "foregroundImage": "./assets/android-icon-foreground.png" },
+      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 180, "resizeMode": "contain", "backgroundColor": "#0F172A" }],
+      ["expo-location", { "locationWhenInUsePermission": "ParkShare zeigt Ihnen Parkplätze, Autos und Ladestationen in Ihrer Nähe. Ihr Standort bleibt auf dem Gerät.", "isAndroidBackgroundLocationEnabled": false, "isIosBackgroundLocationEnabled": false }],
+      "expo-status-bar"
+    ],
+    "owner": "natmirafizi",
+    "runtimeVersion": { "policy": "appVersion" },
+    "extra": { "eas": { "projectId": "__PROJECT_ID__" } },
+    "updates": { "url": "https://u.expo.dev/__PROJECT_ID__", "fallbackToCacheTimeout": 0 }
+  }
+}
