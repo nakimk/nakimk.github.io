@@ -36,7 +36,7 @@
     ],
     "owner": "natmirafizi",
     "runtimeVersion": { "policy": "appVersion" },
-    "extra": { "eas": { "projectId": "__PROJECT_ID__" } },
-    "updates": { "url": "https://u.expo.dev/__PROJECT_ID__", "fallbackToCacheTimeout": 0 }
+    "extra": { "eas": { "projectId": "98b64b6e-73a3-4e61-9e65-a375222f3784" } },
+    "updates": { "url": "https://u.expo.dev/98b64b6e-73a3-4e61-9e65-a375222f3784", "fallbackToCacheTimeout": 0 }
   }
 }
