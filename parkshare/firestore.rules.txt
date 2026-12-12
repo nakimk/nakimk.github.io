@@ -20,10 +20,10 @@ service cloud.firestore {
     // Benutzerprofile
     match /User/{userId} {
       allow read: if signedIn();
-      allow create: if signedIn() && userId == uid()
+      allow create: if signedIn() && userId == uid() && request.resource.data.get('verified', false) == false
         && (request.resource.data.get('role', 'user') == 'user' || (superByEmail() && request.resource.data.get('role', 'user') == 'superadmin'));
       allow update: if isSuper()
-        || (signedIn() && userId == uid() && unchanged('role', 'user') && unchanged('blocked', false))
+        || (signedIn() && userId == uid() && unchanged('role', 'user') && unchanged('blocked', false) && unchanged('verified', false))
         || (signedIn() && userId == uid() && superByEmail() && request.resource.data.get('role', 'user') == 'superadmin')
         || (isAdmin() && resource.data.get('role', 'user') == 'user' && unchanged('role', 'user'));
       allow delete: if (signedIn() && userId == uid()) || isSuper();
