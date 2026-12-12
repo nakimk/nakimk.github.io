@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function me() { return get(/databases/$(database)/documents/User/$(uid())).data; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/User/$(uid())); }
+    function superByEmail() { return signedIn() && request.auth.token.email_verified == true && request.auth.token.email in ['natmirafizi@gmail.com']; }
+    function isSuper() { return superByEmail() || (hasProfile() && me().get('role', 'user') == 'superadmin'); }
+    function isAdmin() { return isSuper() || (hasProfile() && me().get('role', 'user') == 'admin'); }
+    function notBlocked() { return !hasProfile() || me().get('blocked', false) != true; }
+    function isParty() { return signedIn() && uid() in resource.data.get('_parties', []); }
+    function ownsNew() { return signedIn() && notBlocked() && request.resource.data.get('created_by_id', '') == uid(); }
+    function keepsOwner() {
+      return request.resource.data.get('created_by_id', '') == resource.data.get('created_by_id', '')
+        && request.resource.data.get('_parties', []) == resource.data.get('_parties', []);
+    }
+    function unchanged(f, d) { return request.resource.data.get(f, d) == resource.data.get(f, d); }
+
+    // Benutzerprofile
+    match /User/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && userId == uid()
+        && (request.resource.data.get('role', 'user') == 'user' || (superByEmail() && request.resource.data.get('role', 'user') == 'superadmin'));
+      allow update: if isSuper()
+        || (signedIn() && userId == uid() && unchanged('role', 'user') && unchanged('blocked', false))
+        || (signedIn() && userId == uid() && superByEmail() && request.resource.data.get('role', 'user') == 'superadmin')
+        || (isAdmin() && resource.data.get('role', 'user') == 'user' && unchanged('role', 'user'));
+      allow delete: if (signedIn() && userId == uid()) || isSuper();
+    }
+
+    // Hochgeladene Dateien
+    match /_files/{id} {
+      allow read: if true;
+      allow create: if ownsNew();
+      allow delete: if isAdmin();
+    }
+
+
+    // Schichten: Ersteller/Admin dürfen alles; andere dürfen eine freie Schicht reservieren,
+    // der Übernehmer darf seine Reservierung zurückgeben.
+    function onlyTakeFields() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'taken_by_id', 'taken_by_name', 'taken_by_email', 'taken_days', 'updated_date']);
+    }
+    match /Schicht/{id} {
+      allow read: if signedIn();
+      allow create: if ownsNew() || isAdmin();
+      allow update: if isAdmin()
+        || (resource.data.get('created_by_id', '') == uid() && keepsOwner() && notBlocked())
+        || (signedIn() && notBlocked() && onlyTakeFields() && resource.data.get('status', '') == 'verfügbar'
+            && request.resource.data.get('status', '') == 'reserviert' && request.resource.data.get('taken_by_id', '') == uid())
+        || (signedIn() && onlyTakeFields() && resource.data.get('taken_by_id', '') == uid()
+            && request.resource.data.get('status', '') == 'verfügbar' && request.resource.data.get('taken_by_id', '') == '');
+      allow delete: if (resource.data.get('created_by_id', '') == uid() && notBlocked()) || isAdmin();
+    }
+
+    // Verlosungsrunden: alle lesen, Admin schreibt; Teilnehmende dürfen nur den Zähler um 1 erhöhen.
+    match /LotteryRound/{id} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && notBlocked() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['total_participants', 'updated_date'])
+            && request.resource.data.get('total_participants', 0) == resource.data.get('total_participants', 0) + 1
+            && resource.data.get('status', '') == 'active');
+    }
+
+    // Sponsoren: genehmigte sind sichtbar; Anfragen nur als „pending“.
+    match /Sponsor/{id} {
+      allow read: if signedIn() && (resource.data.get('status', '') == 'approved' || resource.data.get('created_by_id', '') == uid() || isAdmin());
+      allow create: if isAdmin() || (ownsNew() && request.resource.data.get('status', '') == 'pending');
+      allow update, delete: if isAdmin();
+    }
+
+    // Teilnahmen: eigene anlegen (nicht als Gewinner), Admin verwaltet.
+    match /LotteryParticipant/{id} {
+      allow read: if isParty() || isAdmin();
+      allow create: if isAdmin() || (ownsNew() && request.resource.data.get('is_winner', false) == false);
+      allow update, delete: if isAdmin();
+    }
+
+    // Alle anderen Sammlungen
+    match /{col}/{id} {
+      function generic() { return !(col in ['User', '_files', 'Schicht', 'LotteryRound', 'Sponsor', 'LotteryParticipant']); }
+      allow read: if generic() && ((col in ['Transaktion','LotteryParticipant']) ? (isParty() || isAdmin()) : (signedIn()));
+      allow create: if generic() && (ownsNew() || isAdmin());
+      allow update: if generic() && ((((isParty() || resource.data.get('created_by_id', '') == uid()) && keepsOwner() && notBlocked())) || isAdmin());
+      allow delete: if generic() && ((resource.data.get('created_by_id', '') == uid() && notBlocked()) || isAdmin());
+    }
+  }
+}
