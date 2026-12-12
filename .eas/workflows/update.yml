@@ -1,9 +1,10 @@
-name: OTA-Update
-on: {}
+name: OTA production
+on:
+  push:
+    branches: ['ota-handwerkerplatz']
 jobs:
-  update:
+  publish_update:
+    name: Publish compatible updates to production
     type: update
     params:
-      branch: production
-      platform: all
-      message: Update
+      channel: production
