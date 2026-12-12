@@ -1,0 +1,9 @@
+name: OTA-Update
+on: {}
+jobs:
+  update:
+    type: update
+    params:
+      branch: production
+      platform: all
+      message: Update
