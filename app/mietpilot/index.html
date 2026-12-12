@@ -44,11 +44,16 @@
         if (!message || !root.textContent.includes('✓ Angemeldet')) return;
         observer.disconnect();
         const link = document.createElement('a');
-        link.href = 'ch.mietpilot.app://auth/complete';
+        const deepLink = 'ch.mietpilot.app://auth/complete';
+        link.href = /Android/i.test(navigator.userAgent) ? 'intent://auth/complete#Intent;scheme=ch.mietpilot.app;package=ch.mietpilot.app;end' : deepLink;
         link.textContent = 'Zurück zu Mietpilot';
-        link.style.cssText = 'display:block;margin-top:20px;padding:16px;border-radius:12px;background:#0F5C4D;color:white;text-align:center;font:bold 16px system-ui;text-decoration:none';
-        message.after(link);
-        try { location.assign(link.href); } catch { /* The link remains available. */ }
+        link.style.cssText = 'position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:6%;right:6%;z-index:2147483647;pointer-events:auto;touch-action:manipulation;display:block;padding:16px;border-radius:12px;background:#0F5C4D;color:white;text-align:center;font:bold 16px system-ui;text-decoration:none';
+        document.body.appendChild(link);
+        link.addEventListener('click', () => {
+          link.textContent = 'Erneut öffnen';
+          message.textContent = 'Falls dein Browser den Wechsel blockiert, öffne Mietpilot über das App-Symbol. Die Anmeldung wird dort abgeschlossen.';
+        });
+        try { location.assign(deepLink); } catch { /* The link remains available. */ }
       });
       observer.observe(root, {childList:true, subtree:true, characterData:true});
     })();
