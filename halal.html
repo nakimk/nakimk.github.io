@@ -1,0 +1,49 @@
+<!doctype html><html lang="sq"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dieta Islame · Skaneri Halal</title>
+<style>body{background:#f5f4eb;color:#163f35;font:17px/1.5 system-ui;margin:auto;max-width:510px;padding:24px}button,input{font:inherit;padding:13px;border:1px solid #9eb7ad;border-radius:14px;box-sizing:border-box;width:100%;margin:5px 0}button{background:#13594b;color:white;font-weight:bold}video{width:100%;max-height:35vh;border-radius:16px}article{background:white;padding:18px;border-radius:18px;margin-top:15px;white-space:pre-line;overflow-wrap:anywhere}a{color:#146151}small{display:block;margin:16px 0}h1{font:700 32px Georgia}</style>
+<main><b>DIETA ISLAME</b><h1>Skaneri Halal</h1><p>Vendose barkodin horizontalisht para kamerës ose shkruaji shifrat.</p><button id="camera">Hap kamerën</button><video muted playsinline hidden></video><form><input aria-label="Barkodi" placeholder="Barkodi EAN / UPC" inputmode="numeric" maxlength="18"><button>Kërko produktin</button></form><article aria-live="polite">Pas skanimit, kontrollo kodin dhe shtyp Kërko produktin.</article><small>Vetëm barkodi dërgohet te Open Food Facts kur kërkon produktin. Kamera përpunohet në pajisje. Të dhënat mund të jenë të paplota. Ky kontroll nuk certifikon produktin.</small><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts · ODbL</a></main>
+<script>
+const video=document.querySelector('video'),field=document.querySelector('input'),out=document.querySelector('article'),cam=document.querySelector('#camera');let stream,reader,request=0;
+function valid(s){return /^(?:\d{8}|\d{12,14})$/.test(s)&&[...s].reverse().reduce((a,x,i)=>a+Number(x)*(i%2?3:1),0)%10===0}
+function decodeLine(bits){
+ const runs=bits.join('').match(/1+|0+/g);if(!runs||runs.length<59)return '';
+ const widths=runs.map(x=>x.length),digits=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'];
+ for(let i=0;i<=runs.length-59;i++){
+ if(runs[i][0]!=='1')continue;
+ const m=widths.slice(i,i+59);const unit=m.reduce((a,b)=>a+b,0)/95;
+ if(unit<1||[0,1,2,27,28,29,30,31,56,57,58].some(j=>Math.abs(m[j]/unit-1)>.8))continue;
+ let code='',parity='';for(let j=0;j<12;j++){
+ const start=(j<6?3:8)+4*j;const group=m.slice(start,start+4),sum=group.reduce((a,b)=>a+b,0);
+ const seq=group.map(v=>Math.round(v*7/sum)).join('');let n=digits.indexOf(seq);
+ if(j<6){parity+=n<0?'G':'L';if(n<0)n=digits.indexOf([...seq].reverse().join(''))}if(n<0)break;code+=n;
+ }
+ const lead=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'].indexOf(parity);
+ if(lead>=0&&code.length===12&&valid(lead+code))return lead+code;
+ }return ''}
+function stop(){if(reader)reader.reset();reader=null;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=true;cam.textContent='Hap kamerën'}
+function found(s){if(!valid(s))return;field.value=s;stop();out.textContent='U lexua '+s+'. Kontrolloje dhe shtyp Kërko produktin.'}
+window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+cam.onclick=async()=>{
+ if(stream||reader){stop();return}cam.disabled=true;out.textContent='Po hapet kamera…';
+ try{
+ video.hidden=false;cam.textContent='Mbyll kamerën';
+ if(window.BarcodeDetector&&(await BarcodeDetector.getSupportedFormats()).includes('ean_13')){
+ const detector=new BarcodeDetector();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});video.srcObject=stream;await video.play();const active=stream;
+ async function loop(){if(stream!==active)return;try{const hits=await detector.detect(video);for(const h of hits)if(stream===active&&valid(h.rawValue)){found(h.rawValue);return}}catch{}setTimeout(loop,220)}loop();
+ }else{
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600}}});video.srcObject=stream;await video.play();const session=stream,canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=1;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ function scan(){if(stream!==session)return;for(const pos of [.5,.4,.6]){ctx.drawImage(video,0,Math.floor(video.videoHeight*pos),canvas.width,1,0,0,canvas.width,1);const data=ctx.getImageData(0,0,canvas.width,1).data;const grey=[];for(let i=0;i<data.length;i+=4)grey.push(data[i+1]);const cut=(Math.max(...grey)+Math.min(...grey))/2,bits=grey.map(v=>v<cut?1:0);const s=decodeLine(bits)||decodeLine(bits.reverse());if(s){found(s);return}}setTimeout(scan,240)}scan();
+ }
+ if(!video.hidden)out.textContent='Afroje barkodin në dritë të mirë.';
+ }catch{stop();out.textContent='Kamera nuk u hap. Kontrollo lejen ose shkruaj kodin.'}finally{cam.disabled=false}
+};
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();stop();const id=++request,s=field.value.replace(/\s/g,'');if(!valid(s)){out.textContent='Barkodi nuk është i vlefshëm. Kontrollo shifrat.';return}
+ out.textContent='Po kërkoj…';try{
+ const res=await fetch('https://world.openfoodfacts.org/api/v2/product/'+s+'.json?fields=product_name,ingredients_text,labels_tags');if(id!==request)return;if(res.status===404){out.textContent='Produkti nuk u gjet. Kontrollo paketimin.';return}if(!res.ok)throw Error();const p=(await res.json()).product;if(id!==request)return;
+ if(!p){out.textContent='Nuk u gjet produkti.';return}
+ const text=p.ingredients_text||'',label=(p.labels_tags||[]).includes('en:halal');
+ const flags=[...new Set(text.match(/\b(?:pork|porc|schwein\w*|derri\w*|lard|bacon|speck|alcohol|alkool|alkohol|ethanol|rum|wein|wine|vin|gelatin\w*|gélatine|xhelatin\w*|rennet|lab|présure|e[ -]?441|e[ -]?471)\b/gi)||[])];
+ out.textContent=(p.product_name||s)+'\n\n'+(label?'Në databazë figuron etiketa Halal. Verifiko vulën në paketim.':'Nuk u konfirmua etiketë Halal.')+'\n\n'+(flags.length?'Për verifikim në etiketë ose te prodhuesi: '+flags.join(', '):text?'Nuk u gjetën fjalët e kontrolluara. Origjina e përbërësve mbetet e pakonfirmuar.':'Mungon lista e përbërësve.')+'\n\n'+text;
+ const a=document.createElement('a');a.href='https://world.openfoodfacts.org/product/'+s;a.textContent='Shiko burimin';out.append(document.createElement('br'),a)
+ }catch{if(id===request)out.textContent='Gabim lidhjeje. Provo përsëri.'}
+};</script></html>
