@@ -1,0 +1,120 @@
+/* HandwerkerPlatz – App-Design (überschreibt das Standard-Theme) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --background: 32 40% 97%;
+  --foreground: 222 35% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 35% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 35% 12%;
+  --primary: 22 92% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 30% 14%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 32 30% 94%;
+  --muted-foreground: 222 12% 44%;
+  --accent: 24 100% 94%;
+  --accent-foreground: 22 85% 34%;
+  --destructive: 0 78% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 30 18% 88%;
+  --input: 30 18% 86%;
+  --ring: 22 92% 50%;
+  --radius: 0.9rem;
+  --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --hp-orange: #f2650d;
+  --hp-orange-2: #ff8a3d;
+  --hp-navy: #141c2e;
+  --hp-shadow: 0 1px 2px rgba(20, 28, 46, .05), 0 6px 20px rgba(20, 28, 46, .07);
+}
+
+html, body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: hsl(var(--background)); -webkit-tap-highlight-color: transparent; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+
+/* Karten: weich, mit Schatten statt harter Linie */
+.rounded-lg.border, .rounded-xl.border, [class*="bg-card"].border {
+  border-color: hsl(var(--border) / .7) !important;
+  box-shadow: var(--hp-shadow);
+  border-radius: 18px !important;
+}
+
+/* Buttons & Eingabefelder: gross, gut tippbar */
+button, a[class*="inline-flex"] { border-radius: 12px; transition: transform .08s ease, box-shadow .15s ease, background-color .15s ease; }
+button:active, a[class*="inline-flex"]:active { transform: scale(.97); }
+.bg-primary { background-image: linear-gradient(135deg, var(--hp-orange-2), var(--hp-orange)); box-shadow: 0 6px 16px rgba(242, 101, 13, .28); }
+.bg-primary:hover { filter: brightness(1.04); }
+input, textarea, select, [role="combobox"] { border-radius: 12px !important; min-height: 46px; font-size: 16px !important; }
+textarea { min-height: 96px; }
+input:focus, textarea:focus { box-shadow: 0 0 0 4px hsl(var(--primary) / .15) !important; border-color: hsl(var(--primary)) !important; }
+
+/* Badges als Pillen */
+.inline-flex.rounded-md.border.px-2\.5, .inline-flex.rounded-full { border-radius: 999px !important; }
+
+/* Kopfzeile: hell, unscharf hinterlegt, App-Gefühl */
+header {
+  background: rgba(255, 255, 255, .82) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid hsl(var(--border) / .6) !important;
+  box-shadow: 0 1px 0 rgba(20, 28, 46, .02);
+}
+
+/* Login / Registrierung: farbiger Hintergrund oben */
+html[data-route="login"] body, html[data-route="register"] body, html[data-route="registrieren"] body,
+html[data-route="passwort-vergessen"] body, html[data-route="reset-password"] body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(255, 138, 61, .35), transparent 60%),
+    linear-gradient(180deg, #fff4ec 0%, hsl(var(--background)) 45%);
+}
+
+/* ---------- Untere Tab-Leiste (nur Handy) ---------- */
+#hp-tabbar, #hp-sheet, #hp-sheet-backdrop { display: none; }
+@media (max-width: 767px) {
+  html.hp-authed header .hp-hide-mobile { display: none !important; }
+  html.hp-authed body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  html.hp-authed #hp-tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    height: calc(68px + env(safe-area-inset-bottom)); padding: 6px 8px env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px);
+    border-top: 1px solid hsl(var(--border) / .7); box-shadow: 0 -6px 24px rgba(20, 28, 46, .06);
+    justify-content: space-around; align-items: flex-start;
+  }
+  #hp-tabbar button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0;
+    padding: 6px 0 0; color: #7a8091; font: 600 11px/1.1 'Inter', sans-serif; letter-spacing: .01em;
+  }
+  #hp-tabbar button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #hp-tabbar button.on { color: var(--hp-orange); }
+  #hp-tabbar button.hp-plus { margin-top: -22px; }
+  #hp-tabbar button.hp-plus span.hp-fab {
+    width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--hp-orange-2), var(--hp-orange)); color: #fff;
+    box-shadow: 0 10px 22px rgba(242, 101, 13, .38), 0 0 0 5px #fff;
+  }
+  #hp-tabbar button.hp-plus span.hp-fab svg { width: 28px; height: 28px; stroke-width: 2.4; }
+  #hp-tabbar button.hp-plus { color: #3a4152; }
+
+  html.hp-authed #hp-sheet-backdrop.open { display: block; position: fixed; inset: 0; z-index: 70; background: rgba(15, 20, 33, .38); }
+  html.hp-authed #hp-sheet.open {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 71;
+    background: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 40px rgba(15, 20, 33, .18); animation: hpUp .22s ease-out;
+  }
+  #hp-sheet .hp-grip { width: 40px; height: 5px; border-radius: 3px; background: #d9dce3; margin: 4px auto 14px; }
+  #hp-sheet .hp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #hp-sheet .hp-grid button {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border-radius: 16px;
+    border: 1px solid hsl(var(--border) / .8); background: hsl(var(--background)); color: #1d2436; font: 600 12.5px/1.2 'Inter', sans-serif; text-align: center;
+  }
+  #hp-sheet .hp-grid button .hp-ic { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #fff1e7; color: var(--hp-orange); }
+  #hp-sheet .hp-grid button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #hp-sheet .hp-logout {
+    margin-top: 14px; width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid #f3c7c2; background: #fff5f4;
+    color: #c2261b; font: 700 15px 'Inter', sans-serif;
+  }
+}
+@keyframes hpUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
